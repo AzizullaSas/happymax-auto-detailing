@@ -4,24 +4,42 @@
 
   const TZ = 'Pacific/Honolulu';
 
-  const PRICES = {
-    express:   { sedan: 89,   suv: 109,  truck: 129 },
-    signature: { sedan: 249,  suv: 289,  truck: 329 },
-    ceramic:   { sedan: 1199, suv: 1399, truck: 1599 },
-  };
-  const PLANS = {
-    express:   { name: 'Express Shine',      time: '≈ 1.5 hrs' },
-    signature: { name: 'Signature Detail',   time: '≈ 4 hrs' },
-    ceramic:   { name: 'Ceramic Pro 5-Year', time: '1–2 days' },
+  // Booking requests go to the Edge Function `detailing-lead`, which saves
+  // them and posts a card to the team's Telegram group.
+  const ENDPOINT = 'https://fujjzktpumaxnyofsszy.supabase.co/functions/v1/detailing-lead';
+  const PHONE = '(808) 452-0002';
+
+  // Prices: market medians for Oʻahu (competitor research, Nov 2026),
+  // rounded to the nearest $10 where the median was an odd number.
+  // A number is one price for every vehicle; an object is priced by size;
+  // null means "by estimate". Every price shown on the page is filled in
+  // from this table through [data-price], so this is the only place to edit.
+  const SERVICES = {
+    express:         { name: 'Express Car Wash',                   price: { sedan: 75, suv: 100, truck: 125 } },
+    full:            { name: 'Full Interior & Exterior Detailing', price: { sedan: 300, suv: 420, truck: 420 } },
+    interior:        { name: 'Interior Deep Cleaning',             price: 249 },
+    polish:          { name: 'Paint Polishing',                    price: 350 },
+    ceramic:         { name: 'Ceramic Coating · 1–3 yr',           price: 699 },
+    ceramic5:        { name: 'Ceramic Coating · 5 yr',             price: 900 },
+    engine:          { name: 'Engine Cleaning',                    price: 75 },
+    pet:             { name: 'Pet Hair Removal',                   price: 100 },
+    refresh:         { name: 'Interior Refresh',                   price: 75 },
+    tint_carbon:     { name: 'Tint · full car, carbon film',       price: 300 },
+    tint_ceramic:    { name: 'Tint · full car, ceramic film',      price: 400 },
+    tint_ir:         { name: 'Tint · full car, IR ceramic film',   price: 525 },
+    tint_front:      { name: 'Tint · front two windows',           price: 160 },
+    tint_windshield: { name: 'Tint · windshield, clear film',      price: 190 },
+    tint_strip:      { name: 'Tint · windshield sun strip',        price: 69 },
+    tint_sunroof:    { name: 'Tint · sunroof',                     price: 135 },
+    tint_rear:       { name: 'Tint · rear windows only',           price: null },
+    tint_truck:      { name: 'Tint · pickup truck',                price: 450 },
+    tint_removal:    { name: 'Old tint removal',                   price: 150 },
   };
   const SIZES = { sedan: 'Sedan / Coupe', suv: 'SUV / Crossover', truck: 'Truck / Van' };
-  const ADDONS = {
-    pet:        ['Pet hair removal', 45],
-    headlights: ['Headlight restoration', 89],
-    engine:     ['Engine bay detail', 69],
-    ozone:      ['Ozone odor treatment', 79],
-    waterspot:  ['Water-spot removal', 99],
-    trim:       ['Plastic trim restoration', 59],
+
+  const priceOf = (id, size) => {
+    const p = SERVICES[id] ? SERVICES[id].price : null;
+    return p && typeof p === 'object' ? p[size] : p;
   };
 
   const $ = (s, root = document) => root.querySelector(s);
@@ -34,9 +52,8 @@
     const o = {};
     new Intl.DateTimeFormat('en-US', {
       timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     }).formatToParts(new Date()).forEach((p) => { o[p.type] = p.value; });
-    return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, min: +o.minute };
+    return { y: +o.year, m: +o.month, d: +o.day };
   })();
   // Calendar days are kept as UTC-noon dates so weekday math never drifts.
   const addDays = (date, n) => new Date(date.getTime() + n * 864e5);
@@ -45,22 +62,9 @@
   const fmtDay = (date) => date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
   const today = new Date(Date.UTC(hst.y, hst.m - 1, hst.d, 12));
-  let nextOpen = addDays(today, 1);
-  if (nextOpen.getUTCDay() === 0) nextOpen = addDays(nextOpen, 1);
+  const tomorrow = addDays(today, 1);
 
-  $('#nextSlot').textContent = `${fmtDay(nextOpen)} · 8:00 AM`;
   $('#year').textContent = hst.y;
-
-  const openNow = $('#openNow');
-  const dow = today.getUTCDay();
-  const minutes = hst.h * 60 + hst.min;
-  const closeAt = dow === 6 ? 16 * 60 : 18 * 60;
-  const isOpen = dow !== 0 && minutes >= 7 * 60 && minutes < closeAt;
-  openNow.hidden = false;
-  openNow.classList.toggle('is-open', isOpen);
-  openNow.textContent = isOpen
-    ? `Open now · until ${dow === 6 ? '4' : '6'}:00 PM HST`
-    : 'Closed now · online booking is open 24/7';
 
   /* ---------- Header, mobile dock ---------- */
   const header = $('#header');
@@ -146,55 +150,74 @@
     });
   }
 
-  /* ---------- Pricing + booking estimate ---------- */
+  /* ---------- Prices + booking estimate ---------- */
   const form = $('#bookForm');
   const f = form.elements;
   const success = $('#bookSuccess');
+  const svcField = $('#svcField');
+  const formError = $('#formError');
+  const submitBtn = $('#bookSubmit');
+  const submitLabel = $('#bookSubmitLabel');
   let size = 'sedan';
 
-  const updateSummary = () => {
-    const pkg = f.package.value || 'signature';
-    const base = PRICES[pkg][size];
-    const addons = $$('input[name="addons"]:checked', form).map((c) => ADDONS[c.value]);
-    const total = addons.reduce((sum, [, price]) => sum + price, base);
+  const picked = () => $$('input[name="services"]:checked', form)
+    .filter((c) => SERVICES[c.value])
+    .map((c) => ({ id: c.value, label: SERVICES[c.value].name, price: priceOf(c.value, size) }));
 
-    $('#sumPlan').textContent = PLANS[pkg].name;
-    $('#sumSize').textContent = `${SIZES[size]} · ${PLANS[pkg].time}`;
-    $('#sumLines').innerHTML = [[PLANS[pkg].name, base], ...addons]
-      .map(([label, price]) => `<li><span>${label}</span><span>${money(price)}</span></li>`)
-      .join('');
-    $('#sumTotal').textContent = money(total);
+  const updateSummary = () => {
+    const lines = picked();
+    const priced = lines.filter((l) => l.price != null);
+    const total = priced.reduce((sum, l) => sum + l.price, 0);
+    const hasQuote = priced.length < lines.length;
+
+    $('#sumPlan').textContent = !lines.length ? 'Pick your services'
+      : lines.length === 1 ? lines[0].label : `${lines.length} services`;
+    $('#sumSize').textContent = SIZES[size];
+    $('#sumLines').replaceChildren(...lines.map((l) => {
+      const li = document.createElement('li');
+      const a = document.createElement('span');
+      const b = document.createElement('span');
+      a.textContent = l.label;
+      b.textContent = l.price != null ? money(l.price) : 'Estimate';
+      li.append(a, b);
+      return li;
+    }));
+    $('#sumLabel').textContent = hasQuote && priced.length ? 'From · plus estimate' : 'From';
+    $('#sumTotal').textContent = priced.length ? money(total) : lines.length ? 'Estimate' : '—';
+    return { lines, total: priced.length ? total : null };
   };
 
-  const setSize = (s, animate) => {
-    size = s;
+  // [data-price="id"] shows that service's price; with data-size it is pinned
+  // to one vehicle size, without it it follows the size picked in the form.
+  const paintPrices = () => {
     $$('[data-price]').forEach((el) => {
-      el.textContent = PRICES[el.dataset.price][s].toLocaleString('en-US');
-      if (animate && !reduceMotion && el.closest('.plan-price')) {
-        el.classList.remove('bump');
-        void el.offsetWidth; // restart the animation
-        el.classList.add('bump');
-      }
+      const p = priceOf(el.dataset.price, el.dataset.size || size);
+      if (p != null) el.textContent = p.toLocaleString('en-US');
     });
-    $$('input[name="size-view"], input[name="size"]').forEach((r) => { r.checked = r.value === s; });
+  };
+
+  const setSize = (s) => {
+    size = SIZES[s] ? s : 'sedan';
+    $$('input[name="size"]').forEach((r) => { r.checked = r.value === size; });
+    paintPrices();
     updateSummary();
   };
 
-  $$('input[name="size-view"], input[name="size"]').forEach((r) =>
-    r.addEventListener('change', () => setSize(r.value, true)));
+  $$('input[name="size"]').forEach((r) => r.addEventListener('change', () => setSize(r.value)));
 
+  // "Book …" buttons tick the matching service in the form.
   $$('[data-pick]').forEach((btn) => btn.addEventListener('click', () => {
-    const radio = form.querySelector(`input[name="package"][value="${btn.dataset.pick}"]`);
-    if (radio) { radio.checked = true; updateSummary(); }
+    const box = form.querySelector(`input[name="services"][value="${btn.dataset.pick}"]`);
+    if (box) { box.checked = true; svcField.classList.remove('invalid'); updateSummary(); }
   }));
 
   form.addEventListener('change', (e) => {
-    if (e.target.name === 'package' || e.target.name === 'addons') updateSummary();
+    if (e.target.name === 'services') { svcField.classList.remove('invalid'); updateSummary(); }
   });
 
   /* ---------- Booking form ---------- */
   f.date.min = isoDay(addDays(today, 1));
-  f.date.value = isoDay(nextOpen);
+  f.date.value = isoDay(tomorrow);
 
   const digits = (v) => v.replace(/\D/g, '');
   const phone10 = (v) => {
@@ -211,31 +234,89 @@
   const clearError = (e) => {
     const field = e.target.closest('.field');
     if (field) field.classList.remove('invalid');
+    formError.hidden = true;
   };
   form.addEventListener('input', clearError);
   form.addEventListener('change', clearError);
 
-  form.addEventListener('submit', (e) => {
+  const setBusy = (busy) => {
+    submitBtn.disabled = busy;
+    submitBtn.setAttribute('aria-busy', String(busy));
+    submitLabel.textContent = busy ? 'Sending…' : 'Send my request';
+  };
+
+  const showError = (msg) => {
+    formError.textContent = msg;
+    formError.hidden = false;
+  };
+
+  let sending = false;
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (f.company.value) return; // honeypot
+    if (sending) return;
 
     const name = f.name.value.trim();
     const day = f.date.value ? fromIso(f.date.value) : null;
+    const { lines, total } = updateSummary();
     const checks = [
       [f.name, /\p{L}.*\p{L}/u.test(name)],
       [f.phone, validPhone(f.phone.value)],
-      [f.date, !!day && f.date.value >= f.date.min && day.getUTCDay() !== 0],
+      [f.date, !!day && f.date.value >= f.date.min],
       [f.area, !!f.area.value],
     ];
     checks.forEach(([el, ok]) => el.closest('.field').classList.toggle('invalid', !ok));
+    svcField.classList.toggle('invalid', !lines.length);
+
     const bad = checks.find(([, ok]) => !ok);
     if (bad) { bad[0].focus(); return; }
+    if (!lines.length) {
+      svcField.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      return;
+    }
 
-    // Demo only: nothing is sent anywhere yet.
+    sending = true;
+    setBusy(true);
+    formError.hidden = true;
+
+    let ref = '';
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          phone: prettyPhone(f.phone.value),
+          vehicle_size: SIZES[size],
+          services: lines.map(({ label, price }) => ({ label, price })),
+          estimate: total,
+          date: f.date.value,
+          time: f.time.value,
+          area: f.area.value,
+          notes: f.notes.value.trim(),
+          company: f.company.value, // honeypot — the server drops anything that fills it
+          page: location.href.slice(0, 300),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        showError(data.error || `We couldn’t send your request. Please call or text ${PHONE}.`);
+        return;
+      }
+      ref = data.ref || '';
+    } catch (err) {
+      showError(`We couldn’t send your request — check your connection, or call or text ${PHONE}.`);
+      return;
+    } finally {
+      sending = false;
+      setBusy(false);
+    }
+
     $('#sName').textContent = name.split(/\s+/)[0];
-    $('#sId').textContent = 'HMX-' + Math.floor(1000 + Math.random() * 9000);
+    $('#sId').textContent = ref;
     $('#sPhone').textContent = prettyPhone(f.phone.value);
-    $('#sWhen').textContent = `${fmtDay(day)} (${f.time.value})`;
+    $('#sWhen').textContent = f.time.value === 'Any time'
+      ? fmtDay(day) : `${fmtDay(day)} (${f.time.value.toLowerCase()})`;
 
     form.hidden = true;
     success.hidden = false;
@@ -245,51 +326,14 @@
 
   $('#bookAgain').addEventListener('click', () => {
     form.reset();
-    f.date.value = isoDay(nextOpen);
-    setSize(f.size.value, false);
+    f.date.value = isoDay(tomorrow);
+    svcField.classList.remove('invalid');
+    formError.hidden = true;
+    setSize('sedan');
     success.hidden = true;
     form.hidden = false;
     f.name.focus();
   });
 
-  setSize('sedan', false);
-
-  /* ---------- Before / after slider ---------- */
-  const ba = $('#ba');
-  const range = $('.ba-range', ba);
-  const setPos = (v) => ba.style.setProperty('--pos', v + '%');
-  let touched = false;
-  let dragging = false;
-
-  const fromPointer = (x) => {
-    const r = ba.getBoundingClientRect();
-    const v = Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100));
-    range.value = v;
-    setPos(v);
-  };
-  range.addEventListener('input', () => { touched = true; setPos(range.value); });
-  ba.addEventListener('pointerdown', (e) => { touched = true; dragging = true; fromPointer(e.clientX); });
-  window.addEventListener('pointermove', (e) => { if (dragging) fromPointer(e.clientX); });
-  window.addEventListener('pointerup', () => { dragging = false; });
-  window.addEventListener('pointercancel', () => { dragging = false; });
-
-  // one gentle sweep the first time the slider comes into view, as a hint
-  if ('IntersectionObserver' in window && !reduceMotion) {
-    const hint = new IntersectionObserver(([en]) => {
-      if (!en.isIntersecting) return;
-      hint.disconnect();
-      const t0 = performance.now() + 500;
-      const dur = 1800;
-      const step = (now) => {
-        if (touched) return;
-        const p = Math.max(0, Math.min((now - t0) / dur, 1));
-        const v = 50 + Math.sin(p * Math.PI * 2) * 22 * (1 - p * 0.4);
-        setPos(p < 1 ? v : 50);
-        range.value = p < 1 ? v : 50;
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }, { threshold: 0.6 });
-    hint.observe(ba);
-  }
+  setSize('sedan');
 })();
