@@ -1,67 +1,11 @@
 # HappyMax Auto Detailing
 
-Лендинг мобильного детейлинга и тонировки (Оаху, Гавайи) — happymaxautodetailing.com.
-Статика: HTML + CSS + vanilla JS, без сборки. Деплой: push в `main` → GitHub Pages.
+Website of HappyMax Auto Detailing — mobile detailing and window tint on Oʻahu, Hawaiʻi.
 
-- `index.html` — вся страница
-- `assets/css/style.css` — стили (цвета и шрифты в `:root`)
-- `assets/js/main.js` — цены и услуги (`SERVICES`), расчёт оценки, отправка формы
+https://happymaxautodetailing.com
 
-Правишь `main.js` или `style.css` — подними `?v=ГГГГММДД` у обеих ссылок в `index.html`
-(GitHub Pages кэширует статику на 10 минут).
+Static site: HTML, CSS and vanilla JavaScript, no build step. Hosted on GitHub Pages from the `main` branch.
 
-## Услуги и цены (с 30.11.2026)
-
-Список работ — от владельца: детейлинг (Express Car Wash, Full Interior & Exterior Detailing,
-Interior Deep Cleaning, Paint Polishing, Engine Cleaning, Pet Hair Removal, Ceramic Coating,
-Interior Refresh) и тонировка (передние, лобовое, задние, люк, пикап, полоса на лобовое, снятие).
-
-Цены — медианы рынка из таблицы конкурентов («auto deatiling opponents», вкладка «Final», блок «ИТОГ»;
-локально `../Auto Detailing Oahu/`). Все цены лежат в одном месте — `SERVICES` в `main.js`;
-страница подставляет их в элементы с `data-price`.
-
-| Откуда цена | Позиции |
-|---|---|
-| Блок «ИТОГ» как есть | Express $75, Full $300, Interior $249, Polishing $350, Ceramic $699 / $900, тонировка всё авто $300 / $400 / $525, снятие $150 |
-| Блок «ИТОГ», округлено до $10 по просьбе владельца (01.12.2026) | Full SUV/трак $420 (медиана $416), 2 передних $160 ($162), лобовое $190 ($194) |
-| Посчитано по вкладкам с прайсами (мало цен, владелец не подтверждал) | Express SUV $100 / трак $125, Engine $75, Pet hair $100, Interior Refresh $75, люк $135, полоса $69, пикап $450 |
-| Нет опубликованных цен | Тонировка только задних — «Free estimate» |
-
-Время работ — со слов владельца: Express ≈ 1 ч, глубокая чистка от 2,5 ч, тонировка всего авто 1–2 ч.
-
-## Заявки с формы
-
-```
-Форма → POST https://fujjzktpumaxnyofsszy.supabase.co/functions/v1/detailing-lead
-  → таблица detailing_leads (Supabase-проект fujjzktpumaxnyofsszy, общий с хендименом)
-  → карточка в Telegram-группу, куда добавлен бот @happymaxdeatailing_bot
-```
-
-- Исходник функции: `../Handyman world/AI AGENT FOR TG/supabase/functions/detailing-lead/index.ts`.
-- Группа привязывается сама: бота добавили в группу → он пишет «✅ Бот подключён».
-  Если не написал — в группе отправить `/start@happymaxdeatailing_bot`. `/here` в топике — слать заявки в этот топик.
-- Заявки, пришедшие пока группы нет, хранятся в `detailing_leads` и уходят в группу при подключении.
-- Перенести бота в другую группу может только тот, кто подключал его первым.
-- `detailing_leads` — отдельная таблица: в CRM хендимена и в `leads` эти заявки не попадают.
-- Ключи в `app_config`: `detailing_telegram_bot_token`, `detailing_webhook_secret`,
-  `detailing_group_chat_id`, `detailing_topic_id`, `detailing_linked_by`.
-  Ключ `telegram_bot_token` там же — это бот хендимена, его не трогать.
-
-## Что на сайте настоящее, а что нет
-
-Телефон `(808) 452-0002` и email `happymaxautodetailing@gmail.com` — настоящие.
-30.11.2026 убраны выдуманные вещи: отзывы и рейтинг, счётчики («3,200 cars», «since 2019»),
-«fully insured», «LLC», кейс «до/после» и галерея «recent work» на стоковых фото, обещания
-(ответ за 30 минут, оплата картой/Apple Pay, перенос при дожде, вода и электричество с собой).
-Возвращать — только с настоящими данными от владельца (как на сайтах хендимена и хаба).
-
-01.12.2026 убраны оставшиеся данные из шаблона, которые никто не подтверждал: часы работы
-(и запрет выбирать воскресенье, и «Open now»), почтовый индекс 96814, часы в окнах времени формы
-(теперь Any time / Morning / Midday / Afternoon), примеры имени и телефона в полях. Часы работы
-вернуть, когда владелец их назовёт.
-
-Ещё не подтверждено владельцем: списки «что входит» в пакетах, сроки керамики (1–3 года / 5 лет).
-Фото (4 шт.) — стоковые с Unsplash, как оформление; своих фото работ пока нет.
-
-Тонировка: по закону Гавайев (HRS §291-21.5, Act 129 2025) установщик обязан выдать клиенту
-сертификат соответствия — сайт это обещает.
+- `index.html` — the page
+- `assets/css/style.css` — styles
+- `assets/js/main.js` — services, prices and the booking form
