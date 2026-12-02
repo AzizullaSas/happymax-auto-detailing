@@ -48,6 +48,11 @@
     tint_rear:       { name: 'Tint · rear windows only',           price: null },
     tint_truck:      { name: 'Tint · pickup truck',                price: 450 },
     tint_removal:    { name: 'Old tint removal',                   price: 150 },
+    // Boats: every job is quoted (length, type, harbor), so no prices here.
+    boat_wash:       { name: 'Boat · wash-down',                   price: null, boat: true },
+    boat_gelcoat:    { name: 'Boat · gelcoat polish & wax',        price: null, boat: true },
+    boat_interior:   { name: 'Boat · interior & cabin cleaning',   price: null, boat: true },
+    boat_teak:       { name: 'Boat · teak, stainless & canvas',    price: null, boat: true },
   };
   const SIZES = { sedan: 'Sedan / Coupe', suv: 'SUV / Crossover', truck: 'Truck / Van' };
 
@@ -196,7 +201,14 @@
 
   const picked = () => $$('input[name="services"]:checked', form)
     .filter((c) => SERVICES[c.value])
-    .map((c) => ({ id: c.value, label: SERVICES[c.value].name, price: priceOf(c.value, size) }));
+    .map((c) => ({ id: c.value, label: SERVICES[c.value].name, price: priceOf(c.value, size), boat: !!SERVICES[c.value].boat }));
+
+  // What the request is for: the car size, "Boat / yacht", or both.
+  const vehicleLabel = (lines) => {
+    const boats = lines.filter((l) => l.boat).length;
+    if (!boats) return SIZES[size];
+    return boats === lines.length ? 'Boat / yacht' : `${SIZES[size]} + boat`;
+  };
 
   const updateSummary = () => {
     const lines = picked();
@@ -206,7 +218,7 @@
 
     $('#sumPlan').textContent = !lines.length ? 'Pick your services'
       : lines.length === 1 ? lines[0].label : `${lines.length} services`;
-    $('#sumSize').textContent = SIZES[size];
+    $('#sumSize').textContent = vehicleLabel(lines);
     $('#sumLines').replaceChildren(...lines.map((l) => {
       const li = document.createElement('li');
       const a = document.createElement('span');
@@ -321,7 +333,7 @@
         body: JSON.stringify({
           name,
           phone: prettyPhone(f.phone.value),
-          vehicle_size: SIZES[size],
+          vehicle_size: vehicleLabel(lines),
           services: lines.map(({ label, price }) => ({ label, price })),
           estimate: total,
           date: f.date.value,

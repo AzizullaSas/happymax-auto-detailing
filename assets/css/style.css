@@ -792,6 +792,28 @@ html.js .reveal.in { opacity: 1; transform: none; }
 .menu-list b.quote { color: var(--muted); font-size: 13px; }
 .menu-note { margin: 18px 0 22px; font-size: 13.5px; color: var(--muted); }
 
+/* ---------- Yachts & boats ---------- */
+.yacht-grid {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+.yacht-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+  margin-top: 32px;
+}
+.yacht-list li { padding-top: 14px; border-top: 1px solid var(--line-2); }
+.yacht-list b { display: block; font-stretch: 112%; font-size: 1.02rem; }
+.yacht-list span { display: block; margin-top: 4px; font-size: 14.5px; color: var(--muted); }
+.yacht-grid .fine { margin-top: 24px; }
+.yacht-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.gallery.yacht-photos { grid-template-columns: 1fr 1fr; grid-auto-rows: 230px; }
+.hero-link { color: var(--accent-hi); text-underline-offset: 3px; white-space: nowrap; }
+.hero-link:hover { color: var(--text); }
+
 /* ---------- Before / After ---------- */
 .ba-wrap {
   display: grid;
@@ -1613,7 +1635,8 @@ html.js .reveal.in { opacity: 1; transform: none; }
   .header-cta { margin-left: auto; gap: 10px; }
   .nav-toggle { display: block; }
 
-  .ba-wrap, .tint-grid, .island-grid, .area-grid, .faq-grid, .book-grid { grid-template-columns: 1fr; }
+  .ba-wrap, .tint-grid, .yacht-grid, .island-grid, .area-grid, .faq-grid, .book-grid { grid-template-columns: 1fr; }
+  .gallery.yacht-photos { max-width: 620px; }
   .island-photo { aspect-ratio: 16 / 11; }
   .faq-grid .section-head { position: static; }
   .summary { position: static; }
@@ -1657,6 +1680,8 @@ html.js .reveal.in { opacity: 1; transform: none; }
   .step-n { margin-bottom: 18px; }
 
   .gallery { grid-template-columns: 1fr 1fr; grid-auto-rows: 170px; gap: 10px; }
+  .yacht-list { grid-template-columns: 1fr; gap: 14px; }
+  .yacht-actions .btn { flex: 1 1 auto; }
   .g-item figcaption { padding: 30px 12px 10px; }
   .g-item figcaption b { font-size: 0.9rem; }
   .g-item figcaption span { font-size: 10.5px; }
