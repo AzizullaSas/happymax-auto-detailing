@@ -9,6 +9,19 @@
   const ENDPOINT = 'https://fujjzktpumaxnyofsszy.supabase.co/functions/v1/detailing-lead';
   const PHONE = '(808) 452-0002';
 
+  // Google Ads conversions (account 547-101-0195). The Google tag itself is
+  // loaded in index.html; if it is blocked, tracking is skipped silently.
+  const ADS = {
+    booking: 'AW-18574028512/m8ZLCMD6q8MdEODd5JhF', // "Заявка с формы сайта"
+    contact: 'AW-18574028512/ZuRnCMP6q8MdEODd5JhF', // "Нажатие на телефон на сайте"
+  };
+  const trackConversion = (sendTo, value) => {
+    if (typeof window.gtag !== 'function') return;
+    const params = { send_to: sendTo };
+    if (value) { params.value = value; params.currency = 'USD'; }
+    try { window.gtag('event', 'conversion', params); } catch (err) { /* never break the page */ }
+  };
+
   // Prices: market medians for Oʻahu (competitor research, Nov 2026),
   // rounded to the nearest $10 where the median was an odd number.
   // A number is one price for every vehicle; an object is priced by size;
@@ -84,6 +97,12 @@
       .observe($('#book'));
   }
   onScroll();
+
+  /* ---------- Phone / text taps ---------- */
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest ? e.target.closest('a[href^="tel:"], a[href^="sms:"]') : null;
+    if (link) trackConversion(ADS.contact);
+  });
 
   /* ---------- Mobile nav ---------- */
   const toggle = $('.nav-toggle');
@@ -311,6 +330,8 @@
       sending = false;
       setBusy(false);
     }
+
+    trackConversion(ADS.booking, total);
 
     $('#sName').textContent = name.split(/\s+/)[0];
     $('#sId').textContent = ref;
