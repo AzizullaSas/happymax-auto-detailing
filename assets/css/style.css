@@ -1019,6 +1019,87 @@ html.js .reveal.in { opacity: 1; transform: none; }
 .g-item figcaption b { font-stretch: 115%; font-size: 1rem; }
 .g-item figcaption span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 
+/* ---------- Our work: real before/after pairs + gallery ---------- */
+.section-alt + .section-alt { border-top: 1px solid var(--line); }
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.pair {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.pair-imgs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--line);
+}
+.pair-img { position: relative; aspect-ratio: 3 / 4; overflow: hidden; }
+.pair-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pair-tag {
+  position: absolute;
+  top: 10px; left: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(10, 11, 13, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d3d5da;
+}
+.pair-tag-after { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.pair figcaption { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; }
+.pair figcaption b { font-stretch: 115%; font-size: 1rem; }
+.pair figcaption span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+
+.work-gallery { margin-top: 16px; }
+.g-open {
+  display: block;
+  width: 100%; height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.g-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.g-item figcaption { pointer-events: none; }
+
+.lightbox {
+  max-width: min(92vw, 720px);
+  max-height: 92vh;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.lightbox::backdrop { background: rgba(5, 6, 8, 0.86); }
+.lightbox img { display: block; max-width: 100%; max-height: 92vh; margin: 0 auto; object-fit: contain; }
+.lightbox-close {
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 40px; height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 11, 13, 0.7);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 920px) {
+  .pairs { grid-template-columns: 1fr; max-width: 560px; margin-inline: auto; }
+}
+
 /* ---------- Reviews ---------- */
 .reviews-grid {
   display: grid;

@@ -37,6 +37,7 @@
     engine:          { name: 'Engine Cleaning',                    price: 75 },
     pet:             { name: 'Pet Hair Removal',                   price: 100 },
     refresh:         { name: 'Interior Refresh',                   price: 75 },
+    headlight:       { name: 'Headlight Restoration',              price: 100 },
     tint_carbon:     { name: 'Tint · full car, carbon film',       price: 300 },
     tint_ceramic:    { name: 'Tint · full car, ceramic film',      price: 400 },
     tint_ir:         { name: 'Tint · full car, IR ceramic film',   price: 525 },
@@ -103,6 +104,20 @@
     const link = e.target.closest ? e.target.closest('a[href^="tel:"], a[href^="sms:"]') : null;
     if (link) trackConversion(ADS.contact);
   });
+
+  /* ---------- Our work: tap a photo to see it bigger ---------- */
+  const lightbox = $('#lightbox');
+  if (lightbox && typeof lightbox.showModal === 'function') {
+    const lbImg = $('img', lightbox);
+    $$('.g-open').forEach((btn) => btn.addEventListener('click', () => {
+      const thumb = $('img', btn);
+      lbImg.src = btn.dataset.full;
+      lbImg.alt = thumb ? thumb.alt : '';
+      lightbox.showModal();
+    }));
+    // a click on the dark backdrop closes it too
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
+  }
 
   /* ---------- Mobile nav ---------- */
   const toggle = $('.nav-toggle');
