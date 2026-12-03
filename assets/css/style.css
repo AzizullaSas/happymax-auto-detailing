@@ -646,6 +646,7 @@ html.js .reveal.in { opacity: 1; transform: none; }
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
+.plan-price .from { align-self: flex-end; margin: 0 0.45em 0.32em 0; font-size: 0.28em; font-weight: 600; font-stretch: 100%; letter-spacing: 0; color: var(--muted); }
 .plan-price .cur { font-size: 0.45em; margin: 0.18em 0.08em 0 0; color: var(--muted); letter-spacing: 0; }
 .plan-price [data-price] { display: inline-block; }
 .plan-price .bump { animation: bump 0.45s var(--ease); }

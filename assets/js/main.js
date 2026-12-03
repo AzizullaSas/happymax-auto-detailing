@@ -27,8 +27,9 @@
   // A number is one price for every vehicle; an object is priced by size;
   // null means "by estimate". Every price shown on the page is filled in
   // from this table through [data-price], so this is the only place to edit.
+  // Express: $150 for every size, set by the owner on 3 Dec 2026.
   const SERVICES = {
-    express:         { name: 'Express Car Wash',                   price: { sedan: 75, suv: 100, truck: 125 } },
+    express:         { name: 'Standard Express Car Wash',          price: 150 },
     full:            { name: 'Full Interior & Exterior Detailing', price: { sedan: 300, suv: 420, truck: 420 } },
     interior:        { name: 'Interior Deep Cleaning',             price: 249 },
     polish:          { name: 'Paint Polishing',                    price: 350 },
@@ -364,7 +365,7 @@
     $('#sId').textContent = ref;
     $('#sPhone').textContent = prettyPhone(f.phone.value);
     $('#sWhen').textContent = f.time.value === 'Any time'
-      ? fmtDay(day) : `${fmtDay(day)} (${f.time.value.toLowerCase()})`;
+      ? fmtDay(day) : `${fmtDay(day)} at ${f.time.value}`;
 
     form.hidden = true;
     success.hidden = false;
